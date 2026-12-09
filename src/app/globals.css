@@ -1,26 +1,102 @@
+@import "@fontsource-variable/geologica/full.css";
+@import "@fontsource/cormorant-garamond/latin-500-italic.css";
+@import "@fontsource/cormorant-garamond/cyrillic-500-italic.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/cyrillic-400.css";
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  REC / KADR. The page is a contact sheet and an edit timeline on a Swiss grid.
+  paper  = film base, ink = type, signal = the single REC accent.
+*/
+@theme {
+  --color-paper: #ecebe6;
+  --color-ink: #0e0e0d;
+  --color-signal: #ff4a1c;
+  --color-stone: #75736c;
+  --color-ash: #a9a79f;
+  --color-line: rgb(14 14 13 / 0.16);
+  --font-display: "Geologica Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.5; font-variation-settings: "wght" 360; }
+  ::selection { background: var(--color-signal); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 3px; }
+  a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+  img, video { display: block; max-width: 100%; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer components {
+  /* 12-column Swiss grid shared by every section */
+  .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
+  .shell { padding-inline: var(--margin); }
+  .mono { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.4; letter-spacing: 0.02em; text-transform: uppercase; }
+  .serif { font-family: var(--font-serif); font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
+  .display { font-variation-settings: "wght" 760, "SHRP" 0; letter-spacing: -0.055em; line-height: 0.86; }
+  /* crop marks on four corners, like a print sheet */
+  .crop { position: relative; }
+  .crop::before, .crop::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 2; }
+  .crop::before { top: -7px; left: -7px; border-top: 1px solid currentColor; border-left: 1px solid currentColor; }
+  .crop::after { bottom: -7px; right: -7px; border-bottom: 1px solid currentColor; border-right: 1px solid currentColor; }
+  .rec { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 999px; background: var(--color-signal); }
+  .rec-blink { animation: rec 1.6s steps(1) infinite; }
+}
+
+:root { --margin: clamp(16px, 3vw, 40px); --gutter: clamp(12px, 1.6vw, 24px); }
+
+@keyframes rec { 50% { opacity: 0.15; } }
+@keyframes wipe { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.page-wipe { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: var(--color-ink); transform-origin: top; animation: wipe 0.7s var(--ease-out-expo) 0.05s both; }
+/* `backwards`, not `both`: a kept transform would trap position:fixed children */
+.page-in { animation: rise 0.8s var(--ease-out-expo) 0.2s backwards; }
+@keyframes lift { to { transform: translateY(-100%); visibility: hidden; } }
+.preloader { animation: lift 0.9s var(--ease-out-expo) 1.5s forwards; }
+html.seen .preloader { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-blink, .page-in { animation: none; }
+  .page-wipe, .preloader { display: none; }
+}
+
+/* custom cursor only on precise pointers */
+@media (hover: hover) and (pointer: fine) {
+  html.has-cursor, html.has-cursor a, html.has-cursor button { cursor: none; }
+}
+
+/* page still scrolls (wheel, keys, touch); only the main scrollbar is hidden */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+
+/* phones: blocks surface as you scroll, the finger sets the speed (native scroll timeline;
+   browsers without it simply show the content) */
+@supports (animation-timeline: view()) {
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    main section:not(#top) :is(h2, h3, p, li, figure, dt, dd, form > *):not(li *, figure *) {
+      animation: surface linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
   }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* the empty band under the languages closes up in step with the scroll;
+   browsers without a scroll timeline just get the small gap */
+#experience { padding-top: 3rem; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #experience { --gap-from: 10rem; --gap-to: 3rem; animation: close-gap linear both; animation-timeline: view(); animation-range: entry 10% entry 60%; }
+    @media (max-width: 767px) { #experience { --gap-from: 7rem; --gap-to: 2.5rem; } }
+  }
 }
+@keyframes close-gap { from { padding-top: var(--gap-from); } to { padding-top: var(--gap-to); } }
+@keyframes surface { from { opacity: 0; translate: 0 36px; } }
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
