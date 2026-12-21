@@ -11,7 +11,7 @@ export const profile = {
     { label: "Telegram", value: "@umdvc7", url: "https://t.me/umdvc7" },
     { label: "Tel", value: "+998 77 212 22 00", url: "tel:+998772122200" },
     { label: "Tel", value: "+998 90 466 22 00", url: "tel:+998904662200" },
-    { label: "GitHub", value: "1abuchik", url: "https://github.com/1abuchik" },
+    { label: "GitHub", value: "abdullohh", url: "https://github.com/abdullohh" },
   ],
   languages: [
     { uz: "O'zbek", ru: "Узбекский", en: "Uzbek" },
